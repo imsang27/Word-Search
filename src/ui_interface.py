@@ -19,7 +19,7 @@ class UIInterface:
                 print(f"{i}. {lang}")
         
         while True:
-            choice = input(f"선택 (1-{len(self.available_languages)}, ㅇ, 또는 ㅎ): ").strip()
+            choice = input(f"선택 (1-{len(self.available_languages)}, ㅇ, ㅎ): ").strip().lower()
             
             # 숫자로 선택
             if choice.isdigit():
@@ -28,9 +28,9 @@ class UIInterface:
                     return self.available_languages[choice_num - 1]
             
             # 한글 자모로 선택
-            elif choice in ["ㅇ", "영어"]:
+            elif choice in ["ㅇ", "영어", "e"]:
                 return "영어"
-            elif choice in ["ㅎ", "한글"]:
+            elif choice in ["ㅎ", "한글", "k"]:
                 return "한글"
             
             # 언어명으로 직접 선택
@@ -38,7 +38,7 @@ class UIInterface:
                 return choice
             
             else:
-                print(f"잘못된 선택입니다. 1-{len(self.available_languages)}, ㅇ, 또는 ㅎ를 입력하세요.")
+                print(f"잘못된 선택입니다. 1-{len(self.available_languages)}, ㅇ, ㅎ을 입력하세요.")
     
     def display_puzzle(self, puzzle):
         """퍼즐을 화면에 출력합니다."""
@@ -60,15 +60,15 @@ class UIInterface:
         print(f"\n찾을 단어: {', '.join(puzzle.get_words())}")
     
     def ask_play_again(self):
-        """다시 플레이할지 묻습니다."""
+        """게임을 다시 플레이할지 묻습니다."""
         while True:
-            again = input("\n다른 퍼즐을 생성하시겠습니까? (y/n): ").strip().lower()
+            again = input("\n다른 퍼즐을 생성하시겠습니까? (y/n, 예/아니오): ").strip().lower()
             if again in ['y', 'yes', '예', 'ㅇ']:
                 return True
             elif again in ['n', 'no', '아니오', 'ㄴ']:
                 return False
             else:
-                print("y 또는 n을 입력하세요.")
+                print("y/n, yes/no, 예/아니오 중 하나를 입력해주세요.")
     
     def display_welcome(self):
         """환영 메시지를 출력합니다."""
