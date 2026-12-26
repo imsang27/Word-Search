@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>낱말 찾기 퍼즐</title>
+<meta name="description" content="내가 넣은 한글이나 영어 단어로 낱말 찾기 퍼즐을 만들고 바로 풀어 보는 데모">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffc928'/%3E%3Cpath d='M9 23 23 9' stroke='%23ff6b81' stroke-width='9' stroke-linecap='round'/%3E%3Cg fill='%231c1a17'%3E%3Ccircle cx='9' cy='23' r='2'/%3E%3Ccircle cx='16' cy='16' r='2'/%3E%3Ccircle cx='23' cy='9' r='2'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{--bg:#ffc928;--ink:#1c1a17;--soft:#5b4a10;--paper:#fff;--line:#1c1a1726;--red:#d42a4a;color-scheme:light;font:16px/1.5 Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);word-break:keep-all}
+.wrap{max-width:1240px;margin:auto;padding:24px clamp(16px,3vw,36px) 36px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr);gap:20px clamp(24px,4vw,56px);align-items:start}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 28px}
+h1{margin:0;font-size:clamp(30px,4.4vw,52px);line-height:1.05;font-weight:900;letter-spacing:-.04em}header p{margin:8px 0 0;color:var(--soft)}
+.score{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}.score b{font-size:32px;line-height:1}
+.board{position:relative;background:var(--paper);border-radius:14px;padding:clamp(8px,1.6vw,18px);box-shadow:0 10px 0 #0000001f;max-width:min(100%,calc(100vh - 205px));width:100%;justify-self:center}
+.in{position:relative;container-type:inline-size}
+#grid{position:relative;display:grid;grid-template-columns:repeat(var(--n),1fr);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;outline:0}
+#grid span{aspect-ratio:1;display:grid;place-items:center;font-weight:700;font-size:calc(100cqw/var(--n)*.54);line-height:1}
+#grid:focus-visible span.cur{outline:3px solid var(--ink);outline-offset:-3px;border-radius:30%}
+#grid span.hint{animation:h .5s 5 alternate}@keyframes h{to{background:#ffc928;border-radius:50%}}
+svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}svg line{stroke-width:.78;stroke-linecap:round;mix-blend-mode:multiply}svg .ans{stroke:#1c1a17;stroke-opacity:.16}
+#msg{min-height:28px;margin:14px 0 0;font-weight:700;grid-column:1}
+h2{margin:0 0 8px;font-size:18px}section{margin-bottom:24px}
+#words{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}#words li{background:#fff8;border-radius:99px;padding:4px 14px;font-weight:700}#words li.on{background:var(--c);text-decoration:line-through;text-decoration-thickness:2px}#words li.no{opacity:.6;font-weight:400}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row.top{margin-top:14px}
+button,textarea,input,select{font:inherit;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:10px;min-height:44px;padding:8px 14px}
+button{font-weight:700;cursor:pointer;background:none}button:hover{background:#ffffff80}button.main{background:var(--ink);color:#fff}button.main:hover{background:#3b352b}button[aria-pressed=true]{background:var(--ink);color:#fff}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+textarea{width:100%;height:104px;resize:vertical;display:block}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}label>span{display:block;font-weight:700;margin-bottom:2px}label input,label select{width:100%}
+.note{font-size:14.5px;color:var(--soft);margin:8px 0 0}a{color:var(--ink);font-weight:700}.bad{color:#9c1230;font-weight:700}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr);padding-top:18px}.board{max-width:620px}}
+@media(prefers-reduced-motion:reduce){#grid span.hint{animation:none;background:#ffc928;border-radius:50%}}
+@media print{body{background:#fff}.wrap{display:block;padding:0}.score,.ctl,#msg,svg,header p{display:none}.board{box-shadow:none;max-width:160mm;margin:8mm auto;border:1px solid #000}#words li{border:1px solid #999;text-decoration:none!important;background:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div><h1>낱말 찾기 퍼즐</h1><p>첫 글자에서 끝 글자까지 끌어 보세요. 첫 글자와 끝 글자를 차례로 눌러도 됩니다.</p></div><div class="score"><b id="got">0</b> / <span id="all">0</span>개 찾음, <span id="time">0:00</span></div></header>
+  <div>
+    <div class="board"><div class="in"><svg id="marks" aria-hidden="true"></svg><div id="grid" tabindex="0" role="application" aria-label="낱말 찾기 글자판. 방향키로 움직이고 엔터로 첫 글자와 끝 글자를 고릅니다."></div></div></div>
+    <p id="msg" role="status"></p>
+  </div>
+  <div>
+    <section><h2>찾을 단어</h2><ul id="words"></ul>
+      <div class="row top ctl"><button id="hint">힌트</button><button id="ans" aria-pressed="false">정답 보기</button><button id="print">인쇄하기</button></div></section>
+    <section class="ctl"><h2>퍼즐 만들기</h2>
+      <div class="row" id="sets" style="margin-bottom:10px"></div>
+      <textarea id="src" aria-label="넣을 단어. 쉼표나 줄바꿈으로 나눕니다." spellcheck="false"></textarea>
+      <p class="note">쉼표나 줄바꿈으로 나눠 적습니다. 한글과 영어 모두 됩니다.</p>
+      <div class="two"><label><span>크기</span><select id="size"></select></label>
+      <label><span>난이도</span><select id="lv"><option value="2">쉬움: 가로, 세로</option><option value="4">보통: 대각선까지</option><option value="8">어려움: 거꾸로까지</option></select></label></div>
+      <div class="two"><label><span>시드</span><input id="seed" type="number" min="0" max="999999999"></label><div style="align-self:end"><button class="main" id="new" style="width:100%">새 퍼즐</button></div></div>
+      <p class="note">시드와 설정이 같으면 같은 퍼즐이 나옵니다. 주소를 복사해 보내면 같은 퍼즐을 풀 수 있습니다.</p>
+      <p class="note">'원본 단어'를 12칸, 어려움으로 두면 원본 파이썬 코드가 만드는 퍼즐과 같습니다. 단어 바꾸기, 한글, 크기, 난이도는 이 데모에서 더한 기능입니다. <a href="https://github.com/imsang27/Word-Search">소스 코드 보기</a></p>
+    </section>
+  </div>
+</div>
+<script>
+/* 파이썬 random 모듈과 같은 난수(MT19937). 같은 시드면 원본 파이썬 코드와 같은 값이 나온다. */
+class PyRandom{
+  constructor(seed){
+    let v=BigInt(seed);if(v<0n)v=-v;
+    const key=[];do{key.push(Number(v&0xffffffffn));v>>=32n}while(v>0n);
+    const m=this.m=new Uint32Array(624);m[0]=19650218;
+    for(let i=1;i<624;i++)m[i]=Math.imul(1812433253,m[i-1]^(m[i-1]>>>30))+i;
+    let i=1,j=0;
+    for(let k=Math.max(624,key.length);k;k--){
+      m[i]=(m[i]^Math.imul(m[i-1]^(m[i-1]>>>30),1664525))+key[j]+j;
+      if(++i>623){m[0]=m[623];i=1}if(++j>=key.length)j=0}
+    for(let k=623;k;k--){m[i]=(m[i]^Math.imul(m[i-1]^(m[i-1]>>>30),1566083941))-i;if(++i>623){m[0]=m[623];i=1}}
+    m[0]=0x80000000;this.i=624}
+  u32(){
+    const m=this.m;
+    if(this.i>623){for(let k=0;k<624;k++){const y=(m[k]&0x80000000)|(m[(k+1)%624]&0x7fffffff);m[k]=m[(k+397)%624]^(y>>>1)^(y&1?0x9908b0df:0)}this.i=0}
+    let y=m[this.i++];y^=y>>>11;y^=(y<<7)&0x9d2c5680;y^=(y<<15)&0xefc60000;y^=y>>>18;return y>>>0}
+  random(){const a=this.u32()>>>5,b=this.u32()>>>6;return(a*67108864+b)/9007199254740992}
+  below(n){const k=32-Math.clz32(n);let r;do r=this.u32()>>>(32-k);while(r>=n);return r}
+  randint(a,b){return a+this.below(b-a+1)}
+  choice(s){return s[this.below(s.length)]}
+  shuffle(a){for(let i=a.length-1;i>0;i--){const j=this.below(i+1);[a[i],a[j]]=[a[j],a[i]]}}
+  weighted(w){let t=0;const c=w.map(x=>t+=x),r=this.random()*t;let i=0;while(i<w.length-1&&r>=c[i])i++;return i}
+}
+/* Word Search.py를 옮긴 것. 단어, 크기, 방향, 채울 글자를 밖에서 정할 수 있게 했다. */
+const DIRS=[[0,1],[1,0],[0,-1],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
+function makePuzzle({words,size,dirs,letters,seed}){
+  const R=new PyRandom(seed),D=dirs.map(d=>[...d]),grid=Array.from({length:size},()=>Array(size).fill(' ')),placed=[],failed=[];
+  const can=(w,x,y,dx,dy)=>w.every((c,i)=>{const a=x+dx*i,b=y+dy*i;return a>=0&&a<size&&b>=0&&b<size&&(grid[b][a]===' '||grid[b][a]===c)});
+  const place=word=>{
+    const w=[...word];R.shuffle(D);
+    for(let t=0;t<100;t++){
+      const x=R.below(size),y=R.below(size);
+      for(const[dx,dy]of D)if(can(w,x,y,dx,dy)){w.forEach((c,i)=>grid[y+dy*i][x+dx*i]=c);placed.push({word,x,y,dx,dy,n:w.length});return true}}
+    return false};
+  for(const w of words)if(!place(w))failed.push(w);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(grid[y][x]===' ')grid[y][x]=R.choice(letters);
+  return{grid,placed,failed}}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg';
+const SETS={'과일':'사과, 바나나, 오렌지, 포도, 복숭아, 수박, 파인애플, 딸기','우주':'태양, 지구, 은하수, 블랙홀, 우주선, 별자리, 인공위성, 토성','바다':'고래, 해파리, 불가사리, 산호초, 등대, 돌고래, 바다거북, 조개','원본 단어':'APPLE, BANANA, ORANGE, GRAPE'};
+const INK=['#ff9fae','#8fdcff','#b5e98a','#d9b8ff','#ffd07a','#8ee6cf','#ffb3e0','#c8cfff'];
+const HAN=[...'가나다라마바사아자차카하고노도로모보소오조초호구두루무부수우주기니디리미비시이지치개내대래매배새해거너더러머버서어저강산달별꽃물불눈문손발집길'],ABC=[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+const LV={2:[[1,0],[0,1]],4:[[1,0],[0,1],[1,1],[1,-1]],8:DIRS};
+let P,N,found,start=null,drag=null,cur=[0,0],t0=0,done=0,showAns=false,tap=false,moved=false;
+for(let i=6;i<=20;i++)$('size').add(new Option(i+' × '+i,i));
+const parse=()=>[...new Set($('src').value.normalize('NFC').toUpperCase().split(/[,\n]+/).map(w=>w.replace(/[^\p{L}\p{N}]/gu,'')).filter(Boolean))].slice(0,40);
+function make(){
+  const words=parse(),size=+$('size').value,seed=Math.min(999999999,Math.max(0,Math.floor(+$('seed').value||0)));$('seed').value=seed;
+  const han=words.some(w=>/[가-힣]/.test(w)),eng=words.some(w=>/[A-Z]/.test(w))||!han;
+  const letters=[...(han?[...new Set([...HAN,...words.join('').replace(/[^가-힣]/g,'')])]:[]),...(eng?ABC:[])];
+  N=size;P=makePuzzle({words,size,dirs:LV[$('lv').value],letters,seed});found=new Map();start=drag=null;cur=[0,0];t0=Date.now();done=0;showAns=false;
+  $('grid').style.setProperty('--n',N);$('marks').setAttribute('viewBox',`0 0 ${N} ${N}`);$('grid').replaceChildren(...P.grid.flat().map(c=>{const s=document.createElement('span');s.textContent=c;return s}));
+  $('msg').className=P.failed.length?'bad':'';$('msg').textContent=!words.length?'단어를 하나 이상 넣어 주세요.':P.failed.length?'자리가 모자라 넣지 못했습니다: '+P.failed.join(', ')+'. 크기를 키워 보세요.':'';
+  try{history.replaceState(null,'','#'+new URLSearchParams({w:words.join(','),n:size,l:$('lv').value,s:seed}))}catch(e){}
+  draw()}
+const line=(a,b,c,cl)=>{const l=document.createElementNS(NS,'line');for(const[k,v]of Object.entries({x1:a[0]+.5,y1:a[1]+.5,x2:b[0]+.5+(a[0]===b[0]&&a[1]===b[1]?.001:0),y2:b[1]+.5}))l.setAttribute(k,v);if(cl)l.setAttribute('class',cl);else l.setAttribute('stroke',c);return l};
+const ends=q=>[[q.x,q.y],[q.x+q.dx*(q.n-1),q.y+q.dy*(q.n-1)]];
+function draw(){
+  const m=[];P.placed.forEach((q,i)=>{if(found.has(q.word))m.push(line(...found.get(q.word),INK[i%INK.length]));else if(showAns)m.push(line(...ends(q),'','ans'))});
+  if(drag)m.push(line(start,drag,'#ffc928'));else if(start)m.push(line(start,start,'#ffc928'));$('marks').replaceChildren(...m);
+  $('words').replaceChildren(...P.placed.map((q,i)=>{const l=document.createElement('li');l.textContent=q.word;if(found.has(q.word)){l.className='on';l.style.setProperty('--c',INK[i%INK.length])}return l}),...P.failed.map(w=>{const l=document.createElement('li');l.className='no';l.textContent=w+' (못 넣음)';return l}));
+  $('got').textContent=found.size;$('all').textContent=P.placed.length;$('ans').setAttribute('aria-pressed',showAns);$('ans').textContent=showAns?'정답 숨기기':'정답 보기';
+  [...$('grid').children].forEach((s,i)=>s.classList.toggle('cur',i===cur[1]*N+cur[0]))}
+function snap(a,b){const dx=b[0]-a[0],dy=b[1]-a[1],n=Math.max(Math.abs(dx),Math.abs(dy));if(!n)return a;const k=Math.round(Math.atan2(dy,dx)/(Math.PI/4)),ux=Math.round(Math.cos(k*Math.PI/4)),uy=Math.round(Math.sin(k*Math.PI/4));let m=n;while(m&&(a[0]+ux*m<0||a[0]+ux*m>=N||a[1]+uy*m<0||a[1]+uy*m>=N))m--;return[a[0]+ux*m,a[1]+uy*m]}
+function check(a,b){
+  const dx=Math.sign(b[0]-a[0]),dy=Math.sign(b[1]-a[1]),n=Math.max(Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]));let s=[];for(let i=0;i<=n;i++)s.push(P.grid[a[1]+dy*i][a[0]+dx*i]);
+  const f=s.join(''),r=s.reverse().join(''),q=P.placed.find(p=>!found.has(p.word)&&(p.word===f||p.word===r));
+  if(!q)return false;found.set(q.word,[a,b]);$('msg').className='';
+  if(found.size===P.placed.length){done=Date.now();$('msg').textContent='모두 찾았습니다! 걸린 시간 '+clock()+(P.failed.length?'':'. 새 퍼즐을 눌러 이어서 해 보세요.')}else $('msg').textContent=q.word+' 찾았습니다.';
+  return true}
+const at=e=>{const r=$('grid').getBoundingClientRect(),f=(v,s)=>Math.min(N-1,Math.max(0,Math.floor(v/s*N)));return[f(e.clientX-r.left,r.width),f(e.clientY-r.top,r.height)]};
+const G=$('grid');
+G.onpointerdown=e=>{e.preventDefault();G.focus({preventScroll:true});try{G.setPointerCapture(e.pointerId)}catch(x){}const p=at(e);cur=p;moved=false;
+  if(start&&tap){drag=snap(start,p);if(check(start,drag)||(p[0]===start[0]&&p[1]===start[1])){start=drag=null;tap=false;draw();return}}
+  start=p;drag=p;tap=false;draw()};
+G.onpointermove=e=>{if(!drag||!start)return;const p=snap(start,at(e));if(p[0]!==drag[0]||p[1]!==drag[1]){moved=true;drag=p;draw()}};
+G.onpointerup=()=>{if(!drag)return;if(!moved){drag=null;tap=true}else{check(start,drag);start=drag=null}draw()};G.onpointercancel=()=>{start=drag=null;tap=false;draw()};
+G.onkeydown=e=>{const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){cur=[Math.min(N-1,Math.max(0,cur[0]+k[0])),Math.min(N-1,Math.max(0,cur[1]+k[1]))];if(start)drag=snap(start,cur);draw();$('msg').textContent=P.grid[cur[1]][cur[0]];e.preventDefault()}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(start){check(start,snap(start,cur));start=drag=null;tap=false}else start=drag=[...cur];draw()}else if(e.key==='Escape'){start=drag=null;tap=false;draw()}};
+const clock=()=>{const s=Math.floor(((done||Date.now())-t0)/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+setInterval(()=>$('time').textContent=clock(),500);
+$('hint').onclick=()=>{const q=P.placed.find(p=>!found.has(p.word));if(!q)return;const s=G.children[q.y*N+q.x];s.classList.remove('hint');void s.offsetWidth;s.classList.add('hint');setTimeout(()=>s.classList.remove('hint'),2600);$('msg').className='';$('msg').textContent=q.word+'의 첫 글자가 깜빡입니다.'};
+$('ans').onclick=()=>{showAns=!showAns;draw()};$('print').onclick=()=>print();
+$('new').onclick=()=>{$('seed').value=Math.floor(Math.random()*1e6);make()};for(const i of['src','size','lv','seed'])$(i).onchange=make;
+for(const[k,v]of Object.entries(SETS)){const b=document.createElement('button');b.textContent=k;b.onclick=()=>{$('src').value=v;if(k==='원본 단어'){$('size').value=12;$('lv').value=8}make()};$('sets').append(b)}
+const h=new URLSearchParams(location.hash.slice(1)),pickv=(id,v,d)=>{$(id).value=v;if(!$(id).value)$(id).value=d};
+$('src').value=h.get('w')?h.get('w').split(',').join(', '):SETS['과일'];pickv('size',h.get('n')||11,11);pickv('lv',h.get('l')||4,4);$('seed').value=h.get('s')||2024;make();
+}
+</script>
+</body>
+</html>
